@@ -1,8 +1,5 @@
-import type { Metadata } from 'next';
-import { ClassList } from '@/components/classes/class-list';
+import { ClassList } from '@/components/classes';
 
-export const metadata: Metadata = { title: 'Classes · School Portal' };
+export const metadata = { title: 'Classes · School Portal' };
 
-export default function ClassesPage() {
-  return <ClassList />;
-}
+export default ClassList;

@@ -3,7 +3,7 @@ CREATE TABLE teachers (
   name           VARCHAR(100) NOT NULL,
   subject        VARCHAR(100) NOT NULL,
   email          VARCHAR(254) NOT NULL,
-  contact_number VARCHAR(8)   NOT NULL,
+  contact_number VARCHAR(20)  NOT NULL,
   created_at     TIMESTAMPTZ  NOT NULL DEFAULT now(),
   CONSTRAINT teachers_email_key UNIQUE (email)
 );

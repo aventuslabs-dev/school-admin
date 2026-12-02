@@ -1,8 +1,5 @@
-import type { Metadata } from 'next';
-import { ClassForm } from '@/components/classes/class-form';
+import { ClassForm } from '@/components/classes';
 
-export const metadata: Metadata = { title: 'Add Class · School Portal' };
+export const metadata = { title: 'Add Class · School Portal' };
 
-export default function NewClassPage() {
-  return <ClassForm />;
-}
+export default ClassForm;

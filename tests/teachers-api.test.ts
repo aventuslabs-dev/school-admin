@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createTeacherHandlers } from '@/server/teachers/teacher.handlers';
+import { createTeacherSchema } from '@/lib/schemas';
+import { collectionRoute } from '@/server/http';
 import { createTestServices, jsonRequest, ken, mary } from './fakes';
 
-let handlers: ReturnType<typeof createTeacherHandlers>;
+let handlers: ReturnType<typeof collectionRoute>;
 
 beforeEach(() => {
-  const { teacherService } = createTestServices();
-  handlers = createTeacherHandlers(() => teacherService);
+  const { teachers } = createTestServices();
+  handlers = collectionRoute(createTeacherSchema, () => teachers);
 });
 
 const post = (body: unknown, init?: RequestInit) => handlers.POST(jsonRequest('/api/teachers', body, init));
@@ -85,6 +86,15 @@ describe('POST /api/teachers', () => {
   it('rejects oversized bodies with 413', async () => {
     const res = await post({ ...mary, padding: 'x'.repeat(20_000) });
     expect(res.status).toBe(413);
+  });
+});
+
+describe('other methods', () => {
+  it('returns a JSON 405 with an Allow header', async () => {
+    const res = await handlers.DELETE();
+    expect(res.status).toBe(405);
+    expect(res.headers.get('Allow')).toBe('GET, POST');
+    expect(await res.json()).toEqual({ error: 'Method not allowed' });
   });
 });
 

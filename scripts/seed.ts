@@ -1,9 +1,8 @@
-import { getMigrationDatabaseUrl as getDatabaseUrl } from '../src/server/config';
-import { migrate } from '../src/server/db/migrate';
-import { createPool } from '../src/server/db/pool';
+import { createPool, getMigrationDatabaseUrl } from '../src/server/db';
+import { migrate } from '../src/server/migrate';
 
 /** Loads the sample data from the API spec. Safe to run more than once. */
-const pool = createPool(getDatabaseUrl());
+const pool = createPool(getMigrationDatabaseUrl());
 try {
   await migrate(pool);
   await pool.query(`

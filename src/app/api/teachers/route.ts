@@ -1,13 +1,7 @@
+import { createTeacherSchema } from '@/lib/schemas';
 import { getServices } from '@/server/container';
-import { methodNotAllowed } from '@/server/http';
-import { createTeacherHandlers } from '@/server/teachers/teacher.handlers';
+import { collectionRoute } from '@/server/http';
 
 export const dynamic = 'force-dynamic';
 
-const handlers = createTeacherHandlers(() => getServices().teacherService);
-
-export const GET = handlers.GET;
-export const POST = handlers.POST;
-export const PUT = methodNotAllowed(['GET', 'POST']);
-export const PATCH = PUT;
-export const DELETE = PUT;
+export const { GET, POST, PUT, PATCH, DELETE } = collectionRoute(createTeacherSchema, () => getServices().teachers);

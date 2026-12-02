@@ -1,6 +1,5 @@
-import { getMigrationDatabaseUrl } from '../src/server/config';
-import { migrate } from '../src/server/db/migrate';
-import { createPool } from '../src/server/db/pool';
+import { createPool, getMigrationDatabaseUrl } from '../src/server/db';
+import { migrate } from '../src/server/migrate';
 
 const pool = createPool(getMigrationDatabaseUrl());
 try {

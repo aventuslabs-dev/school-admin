@@ -1,16 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createClassHandlers } from '@/server/classes/class.handlers';
-import type { ClassService } from '@/server/classes/class.service';
+import { createClassSchema } from '@/lib/schemas';
+import { collectionRoute } from '@/server/http';
 import { createTestServices, jsonRequest, ken, mary } from './fakes';
 
-let services: ReturnType<typeof createTestServices>;
-let handlers: ReturnType<typeof createClassHandlers>;
+let handlers: ReturnType<typeof collectionRoute>;
 
 beforeEach(async () => {
-  services = createTestServices();
-  handlers = createClassHandlers(() => services.classService);
-  await services.teacherService.register(mary);
-  await services.teacherService.register(ken);
+  const { teachers, classes } = createTestServices();
+  handlers = collectionRoute(createClassSchema, () => classes);
+  await teachers.create(mary);
+  await teachers.create(ken);
 });
 
 const class1A = { level: 'Primary 1', name: 'Class 1A', teacherEmail: mary.email };
@@ -84,9 +83,10 @@ describe('GET /api/classes', () => {
 
   it('hides internal errors behind a generic 500', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const failing = createClassHandlers(
-      () => ({ list: () => Promise.reject(new Error('connection refused at 10.0.0.5')) }) as unknown as ClassService,
-    );
+    const failing = collectionRoute(createClassSchema, () => ({
+      list: () => Promise.reject(new Error('connection refused at 10.0.0.5')),
+      create: async () => ({}),
+    }));
 
     const res = await failing.GET(new Request('http://localhost/api/classes'));
     expect(res.status).toBe(500);

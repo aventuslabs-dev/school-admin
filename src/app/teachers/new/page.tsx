@@ -1,8 +1,5 @@
-import type { Metadata } from 'next';
-import { TeacherForm } from '@/components/teachers/teacher-form';
+import { TeacherForm } from '@/components/teachers';
 
-export const metadata: Metadata = { title: 'Add Teacher · School Portal' };
+export const metadata = { title: 'Add Teacher · School Portal' };
 
-export default function NewTeacherPage() {
-  return <TeacherForm />;
-}
+export default TeacherForm;

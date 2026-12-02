@@ -1,123 +1,120 @@
 # School Admin
 
-A full-stack app that lets administrators register teachers and set up classes with a form teacher.
+Administrators register teachers and create classes, each with one form teacher.
 
-- **Stack:** Next.js 16 (App Router), React 19, TypeScript throughout, PostgreSQL (`pg`), Zod, Tailwind CSS, Vitest
-- **Hosted app:** https://school-admin-brown.vercel.app
-- **API base URL:** https://school-admin-brown.vercel.app/api (for example `GET /api/teachers`)
+|              |                                                                                  |
+| ------------ | -------------------------------------------------------------------------------- |
+| **Web app**  | https://school-admin-brown.vercel.app                                            |
+| **API**      | https://school-admin-brown.vercel.app/api (e.g. `GET /api/teachers`)             |
+| **Stack**    | TypeScript, Next.js 16 (React 19 UI + Node.js API routes), PostgreSQL, Zod, Tailwind, Vitest |
+| **Postman**  | [`postman_collection.json`](postman_collection.json)                             |
 
-The hosted database starts empty, so the spec's example requests (such as registering Mary) work as written.
+The hosted database starts empty, so the spec's example requests work as written.
 
-One codebase holds both halves. The React UI lives in `src/app` and `src/components`. The REST API is served by Next.js route handlers running on the Node.js runtime (`src/app/api`), and its business logic sits in `src/server`.
+## Run locally
 
-## Running locally
-
-**Prerequisites:** Node.js 20.9+ and a PostgreSQL 14+ database.
+You need Node.js 20.9+ and PostgreSQL 14+.
 
 ```bash
-# 1. Start Postgres (or use any existing instance / a free Neon database)
-docker compose up -d
-
-# 2. Configure the connection string
-cp .env.example .env          # defaults match docker-compose.yml
-
-# 3. Install, create the schema, and (optionally) load sample data
+docker compose up -d       # 1. start Postgres (or use any Postgres / a free Neon database)
+cp .env.example .env       # 2. set DATABASE_URL (the default matches docker-compose.yml)
 npm install
-npm run db:migrate
-npm run db:seed               # optional: Mary/Ken and Class 1A/2B from the spec
-
-# 4. Start the app on http://localhost:3000
-npm run dev
+npm run db:migrate         # 3. create the tables
+npm run db:seed            #    optional: adds Mary, Ken, Class 1A and Class 2B from the spec
+npm run dev                # 4. open http://localhost:3000
 ```
 
-Production build: `npm run build && npm start`.
+| Command             | What it does                                                    |
+| ------------------- | --------------------------------------------------------------- |
+| `npm test`          | API tests with in-memory repositories (no database needed)      |
+| `npm run typecheck` | TypeScript check                                                |
+| `npm run lint`      | ESLint                                                          |
+| `npm run build`     | Production build (`npm start` serves it)                        |
 
-### Tests and checks
-
-```bash
-npm test             # API + service tests (in-memory repositories, no DB needed)
-npm run typecheck
-npm run lint
-```
-
-To also run the SQL-level integration tests (constraints, concurrency, migrations), point `TEST_DATABASE_URL` at a **throwaway** database. These tests truncate its tables.
-
-```bash
-TEST_DATABASE_URL=postgres://school:school@localhost:5432/school_admin_test npm test
-```
-
-A Postman collection is in [`postman_collection.json`](postman_collection.json).
+`TEST_DATABASE_URL=<postgres url> npm test` also runs the SQL integration tests (constraints, concurrency, migrations). **They empty the tables**, so use a throwaway database.
 
 ## API
 
-All errors return an appropriate status code and a body of the form `{ "error": "message" }`.
+| Method | Path            | Body                                       | Success                                                     |
+| ------ | --------------- | ------------------------------------------ | ----------------------------------------------------------- |
+| POST   | `/api/teachers` | `{ name, subject, email, contactNumber }`  | `201` + the created teacher                                 |
+| GET    | `/api/teachers` |                                            | `200` `{ "data": [{ name, subject, email, contactNumber }] }` |
+| POST   | `/api/classes`  | `{ level, name, teacherEmail }`            | `201` + the created class                                   |
+| GET    | `/api/classes`  |                                            | `200` `{ "data": [{ level, name, formTeacher: { name } }] }` |
 
-| Method | Path            | Success | Notes |
-| ------ | --------------- | ------- | ----- |
-| POST   | `/api/teachers` | 201     | Body `{ name, subject, email, contactNumber }`. Returns the created teacher. |
-| GET    | `/api/teachers` | 200     | `{ "data": [{ name, subject, email, contactNumber }] }` |
-| POST   | `/api/classes`  | 201     | Body `{ level, name, teacherEmail }`. Returns the created class. |
-| GET    | `/api/classes`  | 200     | `{ "data": [{ level, name, formTeacher: { name } }] }` |
+Errors always look like `{ "error": "message" }`:
 
-| Status | When |
-| ------ | ---- |
-| 400 | Validation failure, malformed JSON, non-object body, or `teacherEmail` that doesn't match a registered teacher |
-| 404 | Unknown `/api/*` route |
-| 405 | Unsupported method on a known route |
-| 409 | Duplicate teacher email, duplicate class name, or a teacher who is already a form teacher |
-| 413 | Body over 10 KB |
-| 415 | `Content-Type` is not `application/json` on a POST |
-| 500 | Unexpected error (generic message; details are only logged on the server) |
+| Status | When                                                                                     |
+| ------ | ---------------------------------------------------------------------------------------- |
+| 400    | Invalid field, malformed JSON, or a `teacherEmail` that no teacher has                   |
+| 404    | Unknown `/api/*` route                                                                   |
+| 405    | Method other than GET/POST                                                               |
+| 409    | Email already registered, class name taken, or teacher is already a form teacher         |
+| 413    | Body larger than 10 KB                                                                   |
+| 415    | POST without `Content-Type: application/json`                                            |
+| 500    | Unexpected error (generic message; details are only logged on the server)               |
 
-## Project structure
+## Code structure
 
 ```
-migrations/                 SQL migrations, applied in filename order
-scripts/                    db:migrate and db:seed CLIs
+migrations/            SQL schema, applied in filename order by `npm run db:migrate`
+scripts/               migrate and seed CLIs
 src/
-  app/                      Next.js routes: pages + /api route handlers (thin)
-  components/               React UI (tables, forms, layout)
-  lib/                      Shared by browser and server: constants, Zod schemas, API types, API client
+  app/                 Next.js routes: one small file per page and per API endpoint
+  components/
+    teachers.tsx       Teachers list + Add Teacher form
+    classes.tsx        Classes list + Add Class form
+    list-page.tsx      Shared table page (loading / error / empty states)
+    ui.tsx             Buttons, inputs, form layout
+  lib/                 Shared by browser and server
+    schemas.ts         Validation rules (Zod) and API types; used by forms AND the API
+    api-client.ts      Typed fetch wrapper for the browser
+    hooks.ts           useAsync (loading data), useForm (validation + submit)
   server/
-    http.ts                 Body parsing/validation and error-to-JSON mapping
-    container.ts            Wires the pg pool, repositories and services together
-    teachers/, classes/     handlers -> service (business rules) -> repository (SQL)
-tests/                      Vitest: API tests over in-memory repos + optional Postgres integration tests
+    http.ts            Body parsing, validation, error-to-JSON, GET/POST route factory
+    teachers.ts        Teacher repository (SQL) + service (business rules)
+    classes.ts         Class repository (SQL) + service (business rules)
+    db.ts              Connection pool, unique-constraint errors
+    container.ts       Wires pool -> repositories -> services
+tests/                 Vitest API tests + optional Postgres integration tests
 ```
 
-Design notes:
+**How a request flows:** `app/api/*/route.ts` → `http.ts` (parse + validate) → service (rules) → repository (SQL). Repositories sit behind interfaces, so tests swap in in-memory versions.
 
-- **Layering.** Route handlers only parse input and shape the response. Services own the business rules. Repositories own the SQL, behind interfaces, so tests can swap in in-memory versions.
-- **One set of validation rules.** The Zod schemas in `src/lib/schemas.ts` validate both the forms in the browser and the API on the server.
-- **The database enforces the invariants.** Unique email, one class per form teacher and unique class names are all database constraints. The service turns a constraint violation into a 409 with a readable message. This avoids check-then-insert races; an integration test fires two concurrent requests to prove it.
-- **Security.** Every query is parameterized. Input is strictly validated with length limits and an allow-listed class level, and fields outside the schema are dropped. Bodies are capped at 10 KB, and POSTs require a JSON content type. Internal errors are never exposed to clients. Security headers (HSTS, `nosniff`, frame denial and so on) are set in `next.config.ts`, and React escapes all rendered output.
+**Security:**
+
+- Every query is parameterized.
+- Input is validated strictly, with length limits; fields outside the schema are dropped.
+- Bodies are capped at 10 KB, and POSTs must be JSON.
+- Internal errors never reach the client.
+- Security headers are set in `next.config.ts`.
+- Uniqueness rules are database constraints, so two simultaneous requests can't both succeed (an integration test fires two at once to check this).
 
 ## Assumptions
 
-- **No auth.** Login and access control are out of scope, per the brief.
-- **Subject is free text** (1–100 characters). The UI offers a dropdown of common subjects (see `src/lib/constants.ts`), but the API doesn't restrict the value, so subjects outside that list are accepted.
-- **Class levels come from a fixed list**, matching the dropdown in the design: Primary 1 to Primary 6. Any other value gets a 400.
-- **Contact numbers** must be strings of up to 20 characters, made of digits, spaces, `+`, `-` and brackets, with at least one digit. No country-specific format is enforced, so `68129414`, `+65 6812 9414` and `12345678` are all accepted.
-- **Teacher emails are unique** and treated case-insensitively: they're trimmed and lower-cased before storage and lookup.
-- **Class names are unique** across the school, case-insensitively ("Class 1A" and "class 1a" clash).
-- **A teacher can be the form teacher of at most one class**, per the brief. Registering a teacher doesn't require a class.
-- **An unknown `teacherEmail` gets 400 rather than 404.** The URL `/api/classes` exists; it's the request body that refers to something missing.
-- **POST responses return the created resource** in the same shape as the list items. The spec only fixes the status code.
-- **Lists are returned in creation order.** The spec doesn't mention pagination, so there is none.
-- **Unknown fields in request bodies are ignored**, not rejected.
-- Leading and trailing whitespace in text fields is trimmed.
+- **No login or access control**, per the brief.
+- **Subject is free text** (up to 100 characters). The UI offers a dropdown of common subjects, but the API accepts any value.
+- **Class level** must be one of `Primary 1` to `Primary 6`, matching the design's dropdown.
+- **Contact number** is up to 20 characters of digits, spaces, `+ - ( )`, with at least one digit. There's no country-specific format.
+- **Emails are unique and case-insensitive.** They're trimmed and lower-cased before they're stored.
+- **Class names are unique**, case-insensitively.
+- **A teacher can be the form teacher of only one class**, per the brief. A teacher doesn't need a class.
+- **An unknown `teacherEmail` returns 400, not 404.** The endpoint exists; it's the body that refers to something missing.
+- **POST returns the created resource** in the same shape as the list items.
+- **Lists are in creation order**, without pagination.
+- **Unknown fields are ignored**, and text fields are trimmed.
 
 ## Suggestions on the API design
 
-- **Stable identifiers.** Responses carry no ID, so a class can't be addressed for later updates or deletes, and teachers can only be identified by email. Expose an `id` (or a slug) on each resource.
-- **Classes reference teachers by email.** Using a teacher ID would survive email changes. The class response could also include the form teacher's email, so clients can tell apart two teachers with the same name.
-- **Filtering and pagination.** `GET /api/teachers` will need filters (for example, "teachers without a class", which the Add Class dropdown wants) and pagination as the data grows.
-- **Structured validation errors.** `{ "error": string }` is easy to consume, but an optional `details: [{ field, message }]` would let clients highlight individual fields.
-- **Versioning.** A prefix such as `/api/v1` would allow breaking changes later.
-- **Reference data endpoints.** Something like `GET /api/subjects` and `GET /api/levels` would let the UI's dropdowns stay in sync with the server's allowed values.
+- **Add IDs.** Resources have no `id`, so they can't be updated or deleted later. Classes also refer to teachers by email, which breaks if an email changes.
+- **Return the form teacher's email in classes.** The teacher's name alone can't tell two teachers with the same name apart.
+- **Filtering and pagination.** For example, "teachers without a class" would suit the Add Class dropdown.
+- **Field-level errors.** Add an optional `details: [{ field, message }]` next to `error`, so clients can highlight individual inputs.
+- **Versioning.** Use a prefix such as `/api/v1`.
+- **Reference-data endpoints.** `GET /api/levels` and `GET /api/subjects` would keep the UI dropdowns in sync with the server.
 
-## Deployment (Vercel + Postgres)
+## Deploy (Vercel)
 
-1. Push this repository to GitHub and import it into Vercel. The framework is detected as Next.js.
-2. Add a Postgres database: Vercel dashboard, then **Storage**, then **Neon** (or set `DATABASE_URL` yourself).
-3. Deploy. Vercel runs the `vercel-build` script, which applies pending migrations (`npm run db:migrate`) before running `next build`. Migrations use the direct connection (`DATABASE_URL_UNPOOLED`) when it's available; the app itself uses the pooled `DATABASE_URL`.
+1. Import the GitHub repo into Vercel.
+2. Add a Neon Postgres database under **Storage**. This sets `DATABASE_URL`.
+3. Deploy. The `vercel-build` script runs migrations, then `next build`.

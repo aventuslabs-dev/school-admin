@@ -1,19 +1,14 @@
-import type { CreateTeacherInput } from '@/lib';
+import type { CreateTeacherInput } from '@/lib/schemas';
 import {
   CLASS_FORM_TEACHER_CONSTRAINT,
   CLASS_NAME_CONSTRAINT,
   type ClassRepository,
+  ClassService,
   type NewClass,
   type SchoolClass,
-} from '@/server/classes/class.repository';
-import { ClassService } from '@/server/classes/class.service';
-import { UniqueViolationError } from '@/server/errors';
-import {
-  TEACHER_EMAIL_CONSTRAINT,
-  type Teacher,
-  type TeacherRepository,
-} from '@/server/teachers/teacher.repository';
-import { TeacherService } from '@/server/teachers/teacher.service';
+} from '@/server/classes';
+import { UniqueViolationError } from '@/server/db';
+import { TEACHER_EMAIL_CONSTRAINT, type Teacher, type TeacherRepository, TeacherService } from '@/server/teachers';
 
 /** In-memory repositories that enforce the same unique constraints as the SQL schema. */
 export class InMemoryTeacherRepository implements TeacherRepository {
@@ -69,10 +64,8 @@ export function createTestServices() {
   const teacherRepo = new InMemoryTeacherRepository();
   const classRepo = new InMemoryClassRepository(teacherRepo);
   return {
-    teacherRepo,
-    classRepo,
-    teacherService: new TeacherService(teacherRepo),
-    classService: new ClassService(classRepo, teacherRepo),
+    teachers: new TeacherService(teacherRepo),
+    classes: new ClassService(classRepo, teacherRepo),
   };
 }
 
