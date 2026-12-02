@@ -1,0 +1,41 @@
+{
+  "info": {
+    "name": "School Admin API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [{ "key": "baseUrl", "value": "http://localhost:3000" }],
+  "item": [
+    {
+      "name": "Register teacher",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/teachers",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Mary\",\n  \"subject\": \"Mathematics\",\n  \"email\": \"teachermary@gmail.com\",\n  \"contactNumber\": \"68129414\"\n}"
+        }
+      }
+    },
+    {
+      "name": "List teachers",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/teachers" }
+    },
+    {
+      "name": "Create class",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/classes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"level\": \"Primary 1\",\n  \"name\": \"Class 1A\",\n  \"teacherEmail\": \"teachermary@gmail.com\"\n}"
+        }
+      }
+    },
+    {
+      "name": "List classes",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/classes" }
+    }
+  ]
+}

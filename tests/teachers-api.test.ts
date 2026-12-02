@@ -1,0 +1,95 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createTeacherHandlers } from '@/server/teachers/teacher.handlers';
+import { createTestServices, jsonRequest, ken, mary } from './fakes';
+
+let handlers: ReturnType<typeof createTeacherHandlers>;
+
+beforeEach(() => {
+  const { teacherService } = createTestServices();
+  handlers = createTeacherHandlers(() => teacherService);
+});
+
+const post = (body: unknown, init?: RequestInit) => handlers.POST(jsonRequest('/api/teachers', body, init));
+const list = () => handlers.GET(new Request('http://localhost/api/teachers'));
+
+describe('POST /api/teachers', () => {
+  it('registers a teacher and returns 201', async () => {
+    const res = await post(mary);
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual(mary);
+  });
+
+  it('normalises email and trims text fields', async () => {
+    const res = await post({ ...mary, name: '  Mary ', email: ' TeacherMary@Gmail.com ' });
+    expect(res.status).toBe(201);
+    expect(await res.json()).toMatchObject({ name: 'Mary', email: 'teachermary@gmail.com' });
+  });
+
+  it('rejects a duplicate email with 409', async () => {
+    await post(mary);
+    const res = await post({ ...ken, email: 'TEACHERMARY@gmail.com' });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      error: 'A teacher with email teachermary@gmail.com already exists',
+    });
+  });
+
+  it.each([
+    [{ ...mary, name: '' }, 'Name is required'],
+    [{ ...mary, name: undefined }, 'Name is required'],
+    [{ ...mary, subject: 'Astrology' }, 'Subject must be one of'],
+    [{ ...mary, email: 'not-an-email' }, 'Email must be a valid email address'],
+    [{ ...mary, contactNumber: '1234' }, 'Contact number must be a valid 8-digit'],
+    [{ ...mary, contactNumber: 68129414 }, 'Contact number is required'],
+    [{ ...mary, name: 'x'.repeat(101) }, 'Name must be at most 100 characters'],
+  ])('rejects invalid input %j with 400', async (body, message) => {
+    const res = await post(body);
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain(message);
+  });
+
+  it('reports every invalid field at once', async () => {
+    const res = await post({});
+    const { error } = await res.json();
+    expect(error).toContain('Name is required');
+    expect(error).toContain('Email is required');
+    expect(error).toContain('Contact number is required');
+  });
+
+  it('rejects malformed JSON with 400', async () => {
+    const res = await post('{"name": ');
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'Request body must be valid JSON' });
+  });
+
+  it('rejects a non-object body with 400', async () => {
+    const res = await post([mary]);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'Request body must be a JSON object' });
+  });
+
+  it('rejects a non-JSON content type with 415', async () => {
+    const res = await post(mary, { headers: { 'Content-Type': 'text/plain' } });
+    expect(res.status).toBe(415);
+    expect(await res.json()).toEqual({ error: 'Content-Type must be application/json' });
+  });
+
+  it('rejects oversized bodies with 413', async () => {
+    const res = await post({ ...mary, padding: 'x'.repeat(20_000) });
+    expect(res.status).toBe(413);
+  });
+});
+
+describe('GET /api/teachers', () => {
+  it('returns an empty list initially', async () => {
+    const res = await list();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ data: [] });
+  });
+
+  it('returns teachers in the spec format, in registration order', async () => {
+    await post(mary);
+    await post(ken);
+    expect(await (await list()).json()).toEqual({ data: [mary, ken] });
+  });
+});
