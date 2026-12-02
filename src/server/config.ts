@@ -9,3 +9,12 @@ export function getDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string {
   }
   return url;
 }
+
+/**
+ * Connection string for migrations. Prefers a direct (unpooled) connection,
+ * because the session-level advisory lock and multi-statement transactions
+ * used by migrations aren't reliable through a transaction-mode pooler.
+ */
+export function getMigrationDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string {
+  return env.DATABASE_URL_UNPOOLED || env.POSTGRES_URL_NON_POOLING || getDatabaseUrl(env);
+}

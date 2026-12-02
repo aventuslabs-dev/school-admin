@@ -1,4 +1,4 @@
-import { getDatabaseUrl } from '../src/server/config';
+import { getMigrationDatabaseUrl as getDatabaseUrl } from '../src/server/config';
 import { migrate } from '../src/server/db/migrate';
 import { createPool } from '../src/server/db/pool';
 
