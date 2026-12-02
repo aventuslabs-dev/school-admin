@@ -5,11 +5,18 @@ import type { z } from 'zod';
 
 type FieldErrors<T> = Partial<Record<keyof T, string>>;
 
+export const REQUIRED_MESSAGE = 'This field is required.';
+
 /**
  * Minimal form state backed by the same zod schema the API uses, so the
- * browser and server enforce identical rules.
+ * browser and server enforce identical rules. `invalidMessages` overrides the
+ * schema's (API-oriented) wording with UI copy for filled-in but invalid fields.
  */
-export function useForm<S extends z.ZodObject>(schema: S, initial: Record<keyof z.input<S>, string>) {
+export function useForm<S extends z.ZodObject>(
+  schema: S,
+  initial: Record<keyof z.input<S>, string>,
+  invalidMessages: Partial<Record<keyof z.input<S>, string>> = {},
+) {
   type Values = typeof initial;
   const [values, setValues] = useState<Values>(initial);
   const [errors, setErrors] = useState<FieldErrors<Values>>({});
@@ -29,11 +36,17 @@ export function useForm<S extends z.ZodObject>(schema: S, initial: Record<keyof 
     const next: FieldErrors<Values> = {};
     for (const issue of result.error.issues) {
       const field = issue.path[0] as keyof Values | undefined;
-      if (field !== undefined && !next[field]) next[field] = issue.message;
+      if (field === undefined || next[field]) continue;
+      next[field] =
+        values[field].trim() === '' ? REQUIRED_MESSAGE : (invalidMessages[field] ?? issue.message);
     }
     setErrors(next);
     return null;
   };
 
-  return { values, errors, setField, validate };
+  /** Shows an error (e.g. from the server) under a specific field. */
+  const setFieldError = (field: keyof Values, message: string) =>
+    setErrors((e) => ({ ...e, [field]: message }));
+
+  return { values, errors, setField, setFieldError, validate };
 }

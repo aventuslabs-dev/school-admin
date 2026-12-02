@@ -1,20 +1,21 @@
 import type { Metadata } from 'next';
-import { Sidebar } from '@/components/sidebar';
+import { Inter } from 'next/font/google';
+import { Header } from '@/components/header';
 import './globals.css';
 
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
+
 export const metadata: Metadata = {
-  title: 'School Admin',
+  title: 'School Portal',
   description: 'Manage teachers and classes',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={inter.variable}>
       <body>
-        <div className="flex min-h-screen flex-col md:flex-row">
-          <Sidebar />
-          <main className="flex-1 px-4 py-6 md:px-10 md:py-10">{children}</main>
-        </div>
+        <Header />
+        <main className="px-4 py-10 sm:px-12">{children}</main>
       </body>
     </html>
   );

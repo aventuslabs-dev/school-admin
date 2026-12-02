@@ -3,6 +3,8 @@ import { Button, Card } from './ui';
 
 export interface Column<T> {
   header: string;
+  /** Column width as a CSS length, matching the design's column positions. */
+  width?: string;
   cell: (row: T) => ReactNode;
 }
 
@@ -11,9 +13,15 @@ type TableState<T> =
   | { status: 'error'; error: string }
   | { status: 'success'; data: T[] };
 
-/**
- * Table with a leading "#" column plus loading, error and empty states.
- */
+function Placeholder({ children }: { children: ReactNode }) {
+  return (
+    <Card className="flex min-h-[633px] flex-col items-center justify-center gap-6 p-8 text-center">
+      {children}
+    </Card>
+  );
+}
+
+/** Table with a leading "#" column plus loading, error and empty states. */
 export function DataTable<T>({
   columns,
   state,
@@ -21,7 +29,9 @@ export function DataTable<T>({
   empty,
   rowKey,
   caption,
+  indexWidth = '6%',
 }: {
+  indexWidth?: string;
   columns: Column<T>[];
   state: TableState<T>;
   onRetry: () => void;
@@ -30,44 +40,54 @@ export function DataTable<T>({
   caption: string;
 }) {
   if (state.status === 'loading') {
-    return <Card className="p-10 text-center text-sm text-slate-500">Loading…</Card>;
+    return (
+      <Placeholder>
+        <p className="text-base text-[#737373]">Loading…</p>
+      </Placeholder>
+    );
   }
   if (state.status === 'error') {
     return (
-      <Card className="space-y-3 p-10 text-center">
-        <p className="text-sm text-red-600">{state.error}</p>
-        <Button variant="secondary" onClick={onRetry}>
+      <Placeholder>
+        <p className="text-base text-[#e5242a]">{state.error}</p>
+        <Button variant="outline" onClick={onRetry}>
           Try again
         </Button>
-      </Card>
+      </Placeholder>
     );
   }
   if (state.data.length === 0) {
-    return <Card className="space-y-4 p-10 text-center">{empty}</Card>;
+    return <Placeholder>{empty}</Placeholder>;
   }
 
   return (
-    <Card className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
+    <Card className="overflow-x-auto p-8">
+      <table className="w-full min-w-[640px] table-fixed text-left text-sm">
         <caption className="sr-only">{caption}</caption>
-        <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold tracking-wide text-slate-500 uppercase">
-          <tr>
-            <th scope="col" className="w-12 px-4 py-3">
+        <colgroup>
+          <col style={{ width: indexWidth }} />
+          {columns.map((c) => (
+            <col key={c.header} style={c.width ? { width: c.width } : undefined} />
+          ))}
+        </colgroup>
+        <thead className="bg-[#f5f5f5]">
+          <tr className="h-[51px]">
+            <th scope="col" className="px-4 font-semibold">
               #
             </th>
             {columns.map((c) => (
-              <th key={c.header} scope="col" className="px-4 py-3">
+              <th key={c.header} scope="col" className="px-4 font-semibold">
                 {c.header}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody>
           {state.data.map((row, index) => (
-            <tr key={rowKey(row)} className="hover:bg-slate-50">
-              <td className="px-4 py-3 text-slate-500">{index + 1}</td>
+            <tr key={rowKey(row)} className="h-[52px] border-b border-line">
+              <td className="px-4">{index + 1}</td>
               {columns.map((c) => (
-                <td key={c.header} className="px-4 py-3">
+                <td key={c.header} className="truncate px-4">
                   {c.cell(row)}
                 </td>
               ))}
