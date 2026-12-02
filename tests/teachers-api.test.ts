@@ -25,6 +25,13 @@ describe('POST /api/teachers', () => {
     expect(await res.json()).toMatchObject({ name: 'Mary', email: 'teachermary@gmail.com' });
   });
 
+  it('accepts any subject and non-Singapore contact numbers', async () => {
+    const teacher = { ...mary, subject: 'Chemistry', contactNumber: '+1 (415) 555-0100' };
+    const res = await post(teacher);
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual(teacher);
+  });
+
   it('rejects a duplicate email with 409', async () => {
     await post(mary);
     const res = await post({ ...ken, email: 'TEACHERMARY@gmail.com' });
@@ -37,9 +44,10 @@ describe('POST /api/teachers', () => {
   it.each([
     [{ ...mary, name: '' }, 'Name is required'],
     [{ ...mary, name: undefined }, 'Name is required'],
-    [{ ...mary, subject: 'Astrology' }, 'Subject must be one of'],
+    [{ ...mary, subject: '  ' }, 'Subject is required'],
     [{ ...mary, email: 'not-an-email' }, 'Email must be a valid email address'],
-    [{ ...mary, contactNumber: '1234' }, 'Contact number must be a valid 8-digit'],
+    [{ ...mary, contactNumber: 'call me' }, 'Contact number may only contain'],
+    [{ ...mary, contactNumber: '1'.repeat(21) }, 'Contact number must be at most 20'],
     [{ ...mary, contactNumber: 68129414 }, 'Contact number is required'],
     [{ ...mary, name: 'x'.repeat(101) }, 'Name must be at most 100 characters'],
   ])('rejects invalid input %j with 400', async (body, message) => {

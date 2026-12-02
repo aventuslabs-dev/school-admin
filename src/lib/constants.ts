@@ -1,6 +1,6 @@
 /**
- * Subjects offered by the school. The Figma "Add Teacher" screen uses a
- * dropdown, so the API only accepts values from this list.
+ * Subjects suggested by the "Add Teacher" dropdown. The API accepts any
+ * subject name; this list only drives the UI.
  */
 export const SUBJECTS = [
   'English Language',
@@ -31,5 +31,7 @@ export type ClassLevel = (typeof CLASS_LEVELS)[number];
 export const MAX_NAME_LENGTH = 100;
 export const MAX_EMAIL_LENGTH = 254;
 
-/** Singapore phone number: 8 digits, starting with 6 (landline), 8 or 9 (mobile). */
-export const CONTACT_NUMBER_PATTERN = /^[689]\d{7}$/;
+export const MAX_CONTACT_NUMBER_LENGTH = 20;
+
+/** Phone-like text: digits, spaces, "+", "-" and brackets, containing at least one digit. */
+export const CONTACT_NUMBER_PATTERN = /^(?=.*\d)[\d\s+()-]+$/;

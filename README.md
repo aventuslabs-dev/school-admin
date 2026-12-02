@@ -90,13 +90,14 @@ Design notes:
 - **Layering.** Route handlers only parse input and shape the response. Services own the business rules. Repositories own the SQL, behind interfaces, so tests can swap in in-memory versions.
 - **One set of validation rules.** The Zod schemas in `src/lib/schemas.ts` validate both the forms in the browser and the API on the server.
 - **The database enforces the invariants.** Unique email, one class per form teacher and unique class names are all database constraints. The service turns a constraint violation into a 409 with a readable message. This avoids check-then-insert races; an integration test fires two concurrent requests to prove it.
-- **Security.** Every query is parameterized. Input is strictly validated with length limits and allow-listed enums, and fields outside the schema are dropped. Bodies are capped at 10 KB, and POSTs require a JSON content type. Internal errors are never exposed to clients. Security headers (HSTS, `nosniff`, frame denial and so on) are set in `next.config.ts`, and React escapes all rendered output.
+- **Security.** Every query is parameterized. Input is strictly validated with length limits and an allow-listed class level, and fields outside the schema are dropped. Bodies are capped at 10 KB, and POSTs require a JSON content type. Internal errors are never exposed to clients. Security headers (HSTS, `nosniff`, frame denial and so on) are set in `next.config.ts`, and React escapes all rendered output.
 
 ## Assumptions
 
 - **No auth.** Login and access control are out of scope, per the brief.
-- **Subjects and class levels come from fixed lists**, matching the dropdowns in the design (see `src/lib/constants.ts`). Subjects: English Language, Mother Tongue Language, Mathematics, Science, Art, Music, Physical Education, Social Studies, Character and Citizenship Education. Levels: Primary 1 to Primary 6. Any other value gets a 400.
-- **Contact numbers** are Singapore numbers: 8 digits starting with 6, 8 or 9 (the spec examples are `68129414` and `61824191`). They must be sent as strings.
+- **Subject is free text** (1–100 characters). The UI offers a dropdown of common subjects (see `src/lib/constants.ts`), but the API doesn't restrict the value, so subjects outside that list are accepted.
+- **Class levels come from a fixed list**, matching the dropdown in the design: Primary 1 to Primary 6. Any other value gets a 400.
+- **Contact numbers** must be strings of up to 20 characters, made of digits, spaces, `+`, `-` and brackets, with at least one digit. No country-specific format is enforced, so `68129414`, `+65 6812 9414` and `12345678` are all accepted.
 - **Teacher emails are unique** and treated case-insensitively: they're trimmed and lower-cased before storage and lookup.
 - **Class names are unique** across the school, case-insensitively ("Class 1A" and "class 1a" clash).
 - **A teacher can be the form teacher of at most one class**, per the brief. Registering a teacher doesn't require a class.

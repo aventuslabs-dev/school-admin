@@ -89,7 +89,6 @@ export function TeacherForm() {
           <TextInput
             id="contactNumber"
             type="tel"
-            inputMode="numeric"
             placeholder="Work contact number"
             value={values.contactNumber}
             invalid={!!errors.contactNumber}

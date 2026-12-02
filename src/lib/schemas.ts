@@ -2,9 +2,9 @@ import { z } from 'zod';
 import {
   CLASS_LEVELS,
   CONTACT_NUMBER_PATTERN,
+  MAX_CONTACT_NUMBER_LENGTH,
   MAX_EMAIL_LENGTH,
   MAX_NAME_LENGTH,
-  SUBJECTS,
 } from './constants';
 
 const requiredText = (field: string, max = MAX_NAME_LENGTH) =>
@@ -25,16 +25,19 @@ const email = (field: string) =>
 
 export const createTeacherSchema = z.object({
   name: requiredText('Name'),
-  subject: z.enum(SUBJECTS, {
-    error: `Subject must be one of: ${SUBJECTS.join(', ')}`,
-  }),
+  subject: requiredText('Subject'),
   email: email('Email'),
   contactNumber: z
     .string({ error: 'Contact number is required' })
     .trim()
+    .min(1, 'Contact number is required')
+    .max(
+      MAX_CONTACT_NUMBER_LENGTH,
+      `Contact number must be at most ${MAX_CONTACT_NUMBER_LENGTH} characters`,
+    )
     .regex(
       CONTACT_NUMBER_PATTERN,
-      'Contact number must be a valid 8-digit Singapore number (starting with 6, 8 or 9)',
+      'Contact number may only contain digits, spaces, "+", "-" and brackets',
     ),
 });
 
