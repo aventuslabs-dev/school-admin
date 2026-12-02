@@ -3,8 +3,10 @@
 A full-stack app that lets administrators register teachers and set up classes with a form teacher.
 
 - **Stack:** Next.js 16 (App Router), React 19, TypeScript throughout, PostgreSQL (`pg`), Zod, Tailwind CSS, Vitest
-- **Hosted app:** _TBD (Vercel URL)_
-- **API base URL:** _TBD_ `/api`
+- **Hosted app:** https://school-admin-brown.vercel.app
+- **API base URL:** https://school-admin-brown.vercel.app/api (for example `GET /api/teachers`)
+
+The hosted database starts empty, so the spec's example requests (such as registering Mary) work as written.
 
 One codebase holds both halves. The React UI lives in `src/app` and `src/components`. The REST API is served by Next.js route handlers running on the Node.js runtime (`src/app/api`), and its business logic sits in `src/server`.
 
@@ -117,4 +119,4 @@ Design notes:
 
 1. Push this repository to GitHub and import it into Vercel. The framework is detected as Next.js.
 2. Add a Postgres database: Vercel dashboard, then **Storage**, then **Neon** (or set `DATABASE_URL` yourself).
-3. Deploy. Vercel runs the `vercel-build` script, which applies pending migrations (`npm run db:migrate`) before running `next build`.
+3. Deploy. Vercel runs the `vercel-build` script, which applies pending migrations (`npm run db:migrate`) before running `next build`. Migrations use the direct connection (`DATABASE_URL_UNPOOLED`) when it's available; the app itself uses the pooled `DATABASE_URL`.

@@ -3,7 +3,7 @@
     "name": "School Admin API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
-  "variable": [{ "key": "baseUrl", "value": "http://localhost:3000" }],
+  "variable": [{ "key": "baseUrl", "value": "https://school-admin-brown.vercel.app" }],
   "item": [
     {
       "name": "Register teacher",
